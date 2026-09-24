@@ -1,0 +1,103 @@
+# Build-from-source stack: local development and manual VM deploys.
+# "docker compose up -d --build" builds all three app images from this repo.
+#
+# The AWS pipeline does NOT use this file -- buildspec.yml overwrites it with
+# docker-compose.prod.yml (pre-built ECR images) before packaging the artifact.
+#
+# Host port bindings default to loopback so that a VM running this file does not
+# expose Postgres/backend/agents to the internet. Override in .env for local dev.
+services:
+  db:
+    # Matches docker-compose.prod.yml. Postgres does not auto-upgrade its data
+    # directory across major versions, so keep these two files in step.
+    image: postgres:16-alpine
+    container_name: vis-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-vis_db}
+    ports:
+      - "${DB_BIND:-127.0.0.1}:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-vis_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: vis-backend
+    restart: unless-stopped
+    init: true
+    environment:
+      SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL:-jdbc:postgresql://db:5432/${POSTGRES_DB:-vis_db}}
+      SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME:-${POSTGRES_USER:-postgres}}
+      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:?Set the database password}
+      JWT_SECRET: ${JWT_SECRET:?Set a strong JWT secret}
+      JWT_EXPIRATION_MINUTES: ${JWT_EXPIRATION_MINUTES:-1440}
+      # V2__seed_initial_users.sql seeds manager1/staff1 with the publicly known
+      # password "Password123!". application.yml defaults this to true, so it
+      # must be pinned to false for anything reachable from outside your machine.
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-false}
+      AGENT_SERVICE_URL: ${AGENT_SERVICE_URL:-http://agentic:8000}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:3000}
+      SECURITY_USER: ${SECURITY_USER:-admin}
+      SECURITY_PASSWORD: ${SECURITY_PASSWORD:-admin}
+      LOG_LEVEL_APP: ${LOG_LEVEL_APP:-INFO}
+      LOG_LEVEL_SECURITY: ${LOG_LEVEL_SECURITY:-DEBUG}
+      LOG_LEVEL_SQL: ${LOG_LEVEL_SQL:-DEBUG}
+      SERVER_PORT: ${SERVER_PORT:-8080}
+    ports:
+      # Not needed by the frontend -- nginx reaches it over the compose network
+      # as http://backend:8080. Published only for direct API poking/debugging.
+      - "${BACKEND_BIND:-127.0.0.1}:8081:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: vis-frontend
+    restart: unless-stopped
+    init: true
+    ports:
+      # The only service that needs to be publicly reachable. Defaults to 3000
+      # for local dev; set FRONTEND_PORT=80 in .env on a VM to serve it directly,
+      # or 127.0.0.1:8081 if Apache terminates TLS (scripts/setup_apache_proxy.sh).
+      - "${FRONTEND_PORT:-3000}:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  agentic:
+    build:
+      context: .
+      dockerfile: agents/Dockerfile
+    container_name: vis-agentic
+    restart: unless-stopped
+    init: true
+    ports:
+      # Backend reaches this as http://agentic:8000 over the compose network.
+      # Published only for direct debugging (curl localhost:8000/health).
+      - "${AGENTS_BIND:-127.0.0.1}:8000:8000"
+    environment:
+      BACKEND_SERVICE_URL: ${BACKEND_SERVICE_URL:-http://backend:8080}
+      AGENT_SERVICE_PORT: ${AGENT_SERVICE_PORT:-8000}
+      AGENT_SERVICE_HOST: ${AGENT_SERVICE_HOST:-0.0.0.0}
+      AZURE_OPENAI_API_KEY: ${AZURE_OPENAI_API_KEY}
+      AZURE_OPENAI_ENDPOINT: ${AZURE_OPENAI_ENDPOINT}
+      AZURE_OPENAI_API_VERSION: ${AZURE_OPENAI_API_VERSION:-2024-12-01-preview}
+      AZURE_OPENAI_DEPLOYMENT_NAME: ${AZURE_OPENAI_DEPLOYMENT_NAME:-gpt-4o-mini}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:

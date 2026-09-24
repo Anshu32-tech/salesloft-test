@@ -1,0 +1,49 @@
+# Maven build directory
+backend/target/
+backend/.m2-repo/
+
+# Backend runtime logs
+backend/logs/
+*.log
+
+# Node modules and build output
+frontend/node_modules/
+frontend/dist/
+frontend/dist-ssr/
+frontend/*.local
+
+# Python
+agents/__pycache__/
+agents/**/__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+agents/.venv/
+
+# Logs
+backend_logs.txt
+
+# Local DB dumps/backups
+backup.sql
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE and local configurations
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Environment files with real secrets (keep .env.example committed)
+.env
+.env.local
+agents/.env
+frontend/.env
+backend/.env

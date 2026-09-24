@@ -1,0 +1,97 @@
+services:
+  backend:
+    image: 231733667519.dkr.ecr.eu-north-1.amazonaws.com/salesloft-backend:latest
+    pull_policy: always
+    environment:
+      # Postgres runs natively on the EC2 host (installed via PGDG apt repo
+      # -- see scripts/setup_native_postgres.sh), not in a container.
+      # host.docker.internal resolves to the host from inside the container
+      # via extra_hosts below. Default username changed from the stale
+      # "salesloft" to "vis_user" to match application.yml's own default
+      # and the actual native Postgres role created on the host.
+      SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL:-jdbc:postgresql://host.docker.internal:5432/${POSTGRES_DB:-vis_db}}
+      SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME:-vis_user}
+      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:?Set the Postgres password}
+      JWT_SECRET: ${JWT_SECRET:?Set a strong JWT secret}
+      JWT_EXPIRATION_MINUTES: ${JWT_EXPIRATION_MINUTES:-1440}
+      # NOTE: was "LANGGRAPH_BASE_URL" -- application.yml actually reads
+      # AGENT_SERVICE_URL (agent.service.url property). The old name was
+      # never consumed by the app; it silently fell back to localhost:8000.
+      AGENT_SERVICE_URL: ${AGENT_SERVICE_URL:-http://agentic:8000}
+      # Caps JVM heap so it can't balloon and starve host Postgres on
+      # smaller instances (e.g. t3.medium, 4GB total RAM). Confirm the
+      # image's entrypoint reads JAVA_OPTS if adjusting -- some base
+      # images use JAVA_TOOL_OPTIONS instead for this purpose.
+      JAVA_OPTS: "-Xmx768m -Xms256m"
+      # Passed as a JVM system property (not just an env var) to guarantee
+      # unambiguous binding of the cors.allowed-origins property regardless
+      # of Spring relaxed-binding env-var-name edge cases with hyphenated
+      # keys. JAVA_TOOL_OPTIONS is picked up automatically by the JVM
+      # launcher itself, independent of the image's entrypoint script.
+      # IMPORTANT: CORS_ALLOWED_ORIGINS must list every origin (scheme +
+      # host, exact match required) the app will actually be accessed
+      # from -- e.g. both "http://<ip>" and "https://<ip>" if Apache
+      # serves both, since CORS matching is scheme-sensitive.
+      JAVA_TOOL_OPTIONS: "-Dcors.allowed-origins=${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:3000}"
+    extra_hosts:
+      # Required on Linux -- host.docker.internal only resolves
+      # automatically on Docker Desktop (Mac/Windows). On Linux this
+      # explicitly maps it to the host's gateway IP.
+      - "host.docker.internal:host-gateway"
+    ports:
+      # Loopback-only -- not publicly reachable, but lets host-side scripts
+      # (health_check.sh) actually curl it. "expose" alone only makes this
+      # port reachable from other containers, not from the host itself.
+      - "127.0.0.1:8080:8080"
+    restart: unless-stopped
+    init: true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  agentic:
+    image: 231733667519.dkr.ecr.eu-north-1.amazonaws.com/salesloft-agentic:latest
+    pull_policy: always
+    environment:
+      AGENT_SERVICE_HOST: 0.0.0.0
+      AGENT_SERVICE_PORT: 8000
+      # Container-to-container via the compose network's service name --
+      # NOT host.docker.internal, since backend runs as a container in this
+      # same compose network (unlike Postgres, which runs natively on the
+      # host and needs host.docker.internal).
+      BACKEND_SERVICE_URL: http://backend:8080
+      AZURE_OPENAI_API_KEY: ${AZURE_OPENAI_API_KEY:?Set the Azure OpenAI API key}
+      AZURE_OPENAI_ENDPOINT: ${AZURE_OPENAI_ENDPOINT:?Set the Azure OpenAI endpoint}
+      AZURE_OPENAI_API_VERSION: ${AZURE_OPENAI_API_VERSION:-2024-12-01-preview}
+      AZURE_OPENAI_DEPLOYMENT_NAME: ${AZURE_OPENAI_DEPLOYMENT_NAME:-gpt-4o-mini}
+      LOG_LEVEL: ${AGENT_LOG_LEVEL:-INFO}
+    # Not exposed to the host -- only backend needs to reach this, over the
+    # default compose network, by service name (matches AGENT_SERVICE_URL's
+    # default in docker-compose backend env: http://agentic:8000).
+    restart: unless-stopped
+    init: true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  frontend:
+    image: 231733667519.dkr.ecr.eu-north-1.amazonaws.com/salesloft-frontend:latest
+    pull_policy: always
+    ports:
+      # Bound to localhost only -- Apache owns :80/:443 on the host and
+      # reverse-proxies to this port. See scripts/setup_apache_proxy.sh.
+      - "127.0.0.1:8081:3000"
+    depends_on:
+      - backend
+    restart: unless-stopped
+    init: true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+

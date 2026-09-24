@@ -1,0 +1,1 @@
+import java.time.*; import java.time.temporal.*; public class TestDate { public static void main(String[] args) { System.out.println(LocalDate.ofYearDay(2026, 1).with(IsoFields.WEEK_OF_WEEK_BASED_YEAR, 33).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))); } }

@@ -1,0 +1,60 @@
+version: 0.2
+
+env:
+  variables:
+   AWS_REGION: "eu-north-1"
+   ECR_REGISTRY: "231733667519.dkr.ecr.eu-north-1.amazonaws.com"
+   FRONTEND_REPO: "salesloft-frontend"
+   BACKEND_REPO: "salesloft-backend"
+   AGENTIC_REPO: "salesloft-agentic"
+
+phases:
+  pre_build:
+    commands:
+      - echo Logging in to Amazon ECR...
+      - aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $ECR_REGISTRY
+      # CODEBUILD_BUILD_NUMBER is a monotonically increasing integer per CodeBuild project
+      # (e.g. "42") -- used as the image tag instead of a commit hash for easier tracking/rollback
+      - IMAGE_TAG=$CODEBUILD_BUILD_NUMBER
+      - FRONTEND_IMAGE=$ECR_REGISTRY/$FRONTEND_REPO
+      - BACKEND_IMAGE=$ECR_REGISTRY/$BACKEND_REPO
+      - AGENTIC_IMAGE=$ECR_REGISTRY/$AGENTIC_REPO
+      - echo Build number resolved as $IMAGE_TAG
+
+  build:
+    commands:
+      - echo Building Docker images...
+      - docker build -t $FRONTEND_IMAGE:$IMAGE_TAG -t $FRONTEND_IMAGE:latest ./frontend
+      - docker build -t $BACKEND_IMAGE:$IMAGE_TAG -t $BACKEND_IMAGE:latest ./backend
+      # Build context is repo root (not ./agents) -- this Dockerfile does
+      # COPY agents/requirements.txt and COPY agents/ ./agents/, then runs
+      # as "python -m agents.main", so it needs the repo root as context
+      # with agents/Dockerfile pointed to explicitly via -f.
+      - docker build -f agents/Dockerfile -t $AGENTIC_IMAGE:$IMAGE_TAG -t $AGENTIC_IMAGE:latest .
+
+  post_build:
+    commands:
+      - echo Pushing images to ECR...
+      - docker push $FRONTEND_IMAGE:$IMAGE_TAG
+      - docker push $FRONTEND_IMAGE:latest
+      - docker push $BACKEND_IMAGE:$IMAGE_TAG
+      - docker push $BACKEND_IMAGE:latest
+      - docker push $AGENTIC_IMAGE:$IMAGE_TAG
+      - docker push $AGENTIC_IMAGE:latest
+      - echo Writing image definitions...
+      - printf '{"FRONTEND_IMAGE":"%s","BACKEND_IMAGE":"%s","AGENTIC_IMAGE":"%s","IMAGE_TAG":"%s"}' \
+          $FRONTEND_IMAGE:$IMAGE_TAG \
+          $BACKEND_IMAGE:$IMAGE_TAG \
+          $AGENTIC_IMAGE:$IMAGE_TAG \
+          $IMAGE_TAG > images.json
+      - cp docker-compose.prod.yml docker-compose.yml
+      # Stamp the resolved build-number tag into the deploy compose file so
+      # CodeDeploy/deploy.sh pulls this exact build, not whatever ":latest" is at pull time
+      - sed -i "s/:latest/:$IMAGE_TAG/g" docker-compose.yml
+
+artifacts:
+  files:
+    - docker-compose.yml
+    - images.json
+    - appspec.yml
+    - scripts/**/*
