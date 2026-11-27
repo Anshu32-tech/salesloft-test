@@ -6,9 +6,9 @@ import com.vis.repository.ShiftAssignmentRepository;
 import com.vis.repository.WeeklyRosterRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
-import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
+import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
@@ -22,19 +22,12 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-<<<<<<< HEAD
-import com.vis.model.RosterAssignment;
-=======
->>>>>>> 44f5fa6f9929d867111d02524feaf5fb41518e8a
 import com.vis.repository.RosterAssignmentRepository;
 import com.vis.model.RosterAssignment;
 
-<<<<<<< HEAD
 // The Flyway migrations use Postgres-specific DDL, so no embedded database can stand in. Rather than
 // depend on a developer's local instance (which left these tests failing on credentials), start a
 // throwaway Postgres and let @ServiceConnection point the datasource at it.
-=======
->>>>>>> 44f5fa6f9929d867111d02524feaf5fb41518e8a
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Testcontainers
