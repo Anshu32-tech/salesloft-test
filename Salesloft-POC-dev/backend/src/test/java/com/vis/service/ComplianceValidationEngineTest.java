@@ -5,6 +5,7 @@ import com.vis.model.HolidayEntry;
 import com.vis.model.LaborLawRule;
 import com.vis.model.RosterAssignment;
 import com.vis.model.WeeklyRoster;
+import com.vis.repository.StaffRepository;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
@@ -13,6 +14,7 @@ import java.util.Collections;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
 
 /**
  * Guards the distinction between "checked and compliant" and "never checked". With no labor law
@@ -23,7 +25,8 @@ class ComplianceValidationEngineTest {
 
     private static final LocalDate WEEK_START = LocalDate.of(2026, 8, 10);
 
-    private final ComplianceValidationEngine engine = new ComplianceValidationEngine();
+    private final ComplianceValidationEngine engine =
+            new ComplianceValidationEngine(mock(StaffRepository.class));
 
     private WeeklyRoster roster() {
         return new WeeklyRoster(100L, WEEK_START, WEEK_START.plusDays(6));
