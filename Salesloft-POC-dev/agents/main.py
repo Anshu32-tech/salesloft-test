@@ -8,7 +8,11 @@ setup_structured_logging()
 logger = logging.getLogger(__name__)
 
 if __name__ == "__main__":
-    port = int(os.getenv("AGENT_SERVICE_PORT", "8000"))
+    try:
+        port = int(os.getenv("AGENT_SERVICE_PORT", "8000"))
+    except ValueError:
+        logger.warning("Invalid AGENT_SERVICE_PORT; using port 8000")
+        port = 8000
     host = os.getenv("AGENT_SERVICE_HOST", "0.0.0.0")
     reload = os.getenv("RELOAD", "false").lower() == "true"
 
