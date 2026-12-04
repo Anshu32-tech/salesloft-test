@@ -49,7 +49,9 @@ for i in range(1, 31):
     sql.append(f"INSERT INTO audit_events (id, action_type, entity_type, entity_id, actor_id, context_facility_id, timestamp) VALUES ({i}, '{action}', 'SHIFT_CHANGE_REQUEST', {i}, 'staff1', 100, '{date}') ON CONFLICT (id) DO NOTHING;")
 sql.append("SELECT setval('audit_events_id_seq', (SELECT MAX(id) FROM audit_events));")
 
-with open('seed_dummy_data.sql', 'w') as f:
-    f.write('\n'.join(sql))
-
-print('Generated seed_dummy_data.sql')
+try:
+    with open('seed_dummy_data.sql', 'w') as f:
+        f.write('\n'.join(sql))
+    print('Generated seed_dummy_data.sql')
+except OSError as exc:
+    print(f'Failed to generate seed_dummy_data.sql: {exc}')
