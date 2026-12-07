@@ -22,7 +22,10 @@ spring:
     locations: classpath:db/migration
     baseline-on-migrate: true
     placeholders:
-      seedDemoData: ${SEED_DEMO_DATA:true}
+      # Demo users are opt-in, and their password hash must be supplied at
+      # deployment time rather than committed to source control.
+      seedDemoData: ${SEED_DEMO_DATA:false}
+      demoPasswordHash: ${DEMO_PASSWORD_HASH:}
   
   servlet:
     multipart:

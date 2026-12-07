@@ -1,22 +1,22 @@
 -- =====================================================================================
 -- DEV/DEMO-ONLY SEED DATA - MUST NOT RUN AGAINST PRODUCTION DATABASES
 -- =====================================================================================
--- This migration creates demo accounts (manager1 / staff1) with a shared, publicly
--- known password hash purely for local development and demo purposes. It is gated by
--- the Flyway placeholder ${seedDemoData}, which is bound to the SEED_DEMO_DATA
--- environment variable (see application.yml -> spring.flyway.placeholders). Set
--- SEED_DEMO_DATA=false (the recommended setting for any production-like environment)
--- to make this migration a no-op while still preserving Flyway's version history.
---
--- Demo login: username manager1 or staff1, password Password123!
+-- This migration creates demo accounts (manager1 / staff1) only when explicitly
+-- enabled. The password hash is supplied through DEMO_PASSWORD_HASH and is never
+-- stored in source control. Keep SEED_DEMO_DATA=false outside disposable demo
+-- environments.
 -- =====================================================================================
 DO $$
 BEGIN
     IF '${seedDemoData}' = 'true' THEN
+        IF length('${demoPasswordHash}') < 20 THEN
+            RAISE EXCEPTION 'DEMO_PASSWORD_HASH must be supplied when SEED_DEMO_DATA=true';
+        END IF;
+
         INSERT INTO users (id, username, password_hash, created_at, updated_at)
         VALUES
-            (1, 'manager1', '$2b$10$7ny83a31viMEB4N.I8VUreTVEUoe7UT0RdLbO2..YH1yu3OHd2Kk.', NOW(), NOW()),
-            (2, 'staff1', '$2b$10$7ny83a31viMEB4N.I8VUreTVEUoe7UT0RdLbO2..YH1yu3OHd2Kk.', NOW(), NOW())
+            (1, 'manager1', '${demoPasswordHash}', NOW(), NOW()),
+            (2, 'staff1', '${demoPasswordHash}', NOW(), NOW())
         ON CONFLICT (id) DO NOTHING;
 
         INSERT INTO role_mappings (user_id, role, created_at)
