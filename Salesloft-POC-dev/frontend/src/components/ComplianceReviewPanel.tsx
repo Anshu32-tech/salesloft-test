@@ -87,6 +87,15 @@ export default function ComplianceReviewPanel({
     <div ref={panelRef} style={styles.panel}>
       <div style={styles.header}>
         <h2 style={styles.title}>Compliance Review</h2>
+        <button
+          type="button"
+          onClick={handleRetry}
+          disabled={isLoading}
+          style={styles.refreshButton}
+          aria-label="Refresh compliance check"
+        >
+          {isLoading ? 'Refreshing...' : 'Refresh'}
+        </button>
         {complianceData && (
           <span 
             style={{
@@ -195,6 +204,18 @@ const styles = {
     fontSize: '1.25rem',
     fontWeight: 600,
     color: '#111827'
+  },
+  refreshButton: {
+    marginLeft: 'auto',
+    marginRight: '0.75rem',
+    padding: '0.375rem 0.75rem',
+    border: '1px solid #d1d5db',
+    borderRadius: '4px',
+    backgroundColor: 'white',
+    color: '#374151',
+    fontSize: '0.75rem',
+    fontWeight: 600,
+    cursor: 'pointer'
   },
   statusBadge: {
     padding: '0.375rem 0.75rem',

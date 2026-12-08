@@ -308,6 +308,32 @@ describe('ComplianceReviewPanel (defects: warnings dropped, over-blocking publis
 
     await waitFor(() => expect(requestCount).toBe(2))
   })
+
+  it('provides a manual refresh action for compliance results', async () => {
+    const user = userEvent.setup()
+    let requestCount = 0
+    server.use(
+      http.get('/api/v1/rosters/42/compliance', () => {
+        requestCount += 1
+        return HttpResponse.json({
+          rosterId: 42,
+          weekStartDate: '2026-07-27',
+          overallStatus: 'PASS',
+          publishBlocked: false,
+          violations: [],
+          checkedAt: '2026-08-04T10:00:00Z'
+        })
+      })
+    )
+
+    render(
+      <ComplianceReviewPanel rosterId={42} facilityId={100} weekStartDate="2026-07-27" />
+    )
+
+    await waitFor(() => expect(requestCount).toBe(1))
+    await user.click(screen.getByRole('button', { name: 'Refresh compliance check' }))
+    await waitFor(() => expect(requestCount).toBe(2))
+  })
 })
 
 describe('ComplianceReviewPanel (defect: PASS reported when nothing was evaluated)', () => {
