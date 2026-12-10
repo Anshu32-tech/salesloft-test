@@ -327,6 +327,10 @@ export default function WeeklyRosterPage() {
             </div>
           )}
 
+          {roster.weekIdentifier === getIsoWeekString(new Date()) && roster.assignments.length > 0 && (
+            <p role="status">Shift assignments: {roster.assignments.length}</p>
+          )}
+
           <RosterGrid
             assignments={roster.assignments}
             generatedAssignments={generationResponse?.generatedAssignments}
