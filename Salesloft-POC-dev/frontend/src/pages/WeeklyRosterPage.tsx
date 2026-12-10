@@ -327,6 +327,10 @@ export default function WeeklyRosterPage() {
             </div>
           )}
 
+          {roster.weekIdentifier === weekIdentifier && (
+            <p role="status">Shift assignments: {roster.assignments.length}</p>
+          )}
+
           <RosterGrid
             assignments={roster.assignments}
             generatedAssignments={generationResponse?.generatedAssignments}
@@ -373,6 +377,7 @@ export default function WeeklyRosterPage() {
       ) : (
         <div style={styles.emptyState} role="status">
           <h2>No Roster Found</h2>
+          {error?.startsWith('No roster found') && <p>Shift assignments: 0</p>}
           <p style={{ marginBottom: '1.5rem' }}>No roster exists for the selected week. Create a new roster to get started.</p>
           <div style={{ display: 'flex', justifyContent: 'center' }}>
             <RosterGenerateButton
