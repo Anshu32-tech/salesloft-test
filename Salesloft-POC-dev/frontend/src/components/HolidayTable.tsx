@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { HolidayResponse } from '../types/holiday.types';
 
 interface HolidayTableProps {
@@ -8,6 +9,9 @@ interface HolidayTableProps {
 }
 
 function HolidayTable({ holidays, loading, onEdit, onDelete }: HolidayTableProps) {
+  const [activeOnly, setActiveOnly] = useState(false);
+  const visibleHolidays = activeOnly ? holidays.filter((holiday) => holiday.is_currently_effective === true) : holidays;
+
   if (loading) {
     return (
       <div style={styles.loadingContainer} role="status" aria-live="polite">
@@ -16,14 +20,26 @@ function HolidayTable({ holidays, loading, onEdit, onDelete }: HolidayTableProps
     );
   }
 
-  if (holidays.length === 0) {
-    return (
-      <div style={styles.emptyContainer} role="status">
-        <p>No holiday entries found. Create a new holiday or adjust your filters.</p>
-      </div>
-    );
-  }
+  return (
+    <div>
+      <label style={styles.filterLabel}>
+        <input type="checkbox" checked={activeOnly} onChange={(event) => setActiveOnly(event.target.checked)} />
+        Show active holidays only
+      </label>
+      {visibleHolidays.length === 0 ? (
+        <div style={styles.emptyContainer} role="status">
+          <p>{activeOnly
+            ? 'No active holidays found.'
+            : 'No holiday entries found. Create a new holiday or adjust your filters.'}</p>
+        </div>
+      ) : (
+        <HolidayRows holidays={visibleHolidays} onEdit={onEdit} onDelete={onDelete} />
+      )}
+    </div>
+  );
+}
 
+function HolidayRows({ holidays, onEdit, onDelete }: Omit<HolidayTableProps, 'loading'>) {
   return (
     <div style={styles.tableContainer}>
       <table style={styles.table} role="table" aria-label="Holiday entries table">
@@ -82,6 +98,12 @@ function HolidayTable({ holidays, loading, onEdit, onDelete }: HolidayTableProps
 }
 
 const styles = {
+  filterLabel: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    marginBottom: '12px',
+  },
   tableContainer: {
     overflowX: 'auto' as const,
     backgroundColor: 'white',
