@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { HolidayResponse } from '../types/holiday.types';
 
 interface HolidayTableProps {
@@ -8,6 +9,15 @@ interface HolidayTableProps {
 }
 
 function HolidayTable({ holidays, loading, onEdit, onDelete }: HolidayTableProps) {
+  const [activeOnly, setActiveOnly] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const normalizedSearch = searchTerm.trim().toLocaleLowerCase();
+  const visibleHolidays = holidays.filter((holiday) => {
+    const matchesActive = !activeOnly || holiday.is_currently_effective === true;
+    const matchesSearch = !normalizedSearch || holiday.name.toLocaleLowerCase().includes(normalizedSearch);
+    return matchesActive && matchesSearch;
+  });
+
   if (loading) {
     return (
       <div style={styles.loadingContainer} role="status" aria-live="polite">
@@ -16,17 +26,35 @@ function HolidayTable({ holidays, loading, onEdit, onDelete }: HolidayTableProps
     );
   }
 
-  if (holidays.length === 0) {
-    return (
-      <div style={styles.emptyContainer} role="status">
-        <p>No holiday entries found. Create a new holiday or adjust your filters.</p>
-      </div>
-    );
-  }
-
   return (
-    <div style={styles.tableContainer}>
-      <table style={styles.table} role="table" aria-label="Holiday entries table">
+    <div>
+      <div style={styles.filterControls}>
+        <label style={styles.searchLabel}>
+          Search holidays
+          <input
+            type="search"
+            aria-label="Search holidays"
+            value={searchTerm}
+            onChange={(event) => setSearchTerm(event.target.value)}
+            placeholder="Search by holiday name"
+          />
+        </label>
+        <label style={styles.filterLabel}>
+          <input type="checkbox" checked={activeOnly} onChange={(event) => setActiveOnly(event.target.checked)} />
+          Show active holidays only
+        </label>
+      </div>
+      {visibleHolidays.length === 0 ? (
+        <div style={styles.emptyContainer} role="status">
+          <p>{normalizedSearch
+            ? 'No holidays match your search.'
+            : activeOnly
+              ? 'No active holidays found.'
+              : 'No holiday entries found. Create a new holiday or adjust your filters.'}</p>
+        </div>
+      ) : (
+        <div style={styles.tableContainer}>
+          <table style={styles.table} role="table" aria-label="Holiday entries table">
         <thead>
           <tr>
             <th style={styles.th}>Name</th>
@@ -39,7 +67,7 @@ function HolidayTable({ holidays, loading, onEdit, onDelete }: HolidayTableProps
           </tr>
         </thead>
         <tbody>
-          {holidays.map((holiday) => (
+          {visibleHolidays.map((holiday) => (
             <tr key={holiday.id} style={styles.tr}>
               <td style={styles.td}>{holiday.name}</td>
               <td style={styles.td}>{holiday.region}</td>
@@ -75,13 +103,32 @@ function HolidayTable({ holidays, loading, onEdit, onDelete }: HolidayTableProps
               </td>
             </tr>
           ))}
-        </tbody>
-      </table>
+          </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }
 
 const styles = {
+  filterControls: {
+    display: 'flex',
+    alignItems: 'end',
+    gap: '16px',
+    flexWrap: 'wrap' as const,
+    marginBottom: '12px',
+  },
+  searchLabel: {
+    display: 'flex',
+    flexDirection: 'column' as const,
+    gap: '4px',
+  },
+  filterLabel: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+  },
   tableContainer: {
     overflowX: 'auto' as const,
     backgroundColor: 'white',
