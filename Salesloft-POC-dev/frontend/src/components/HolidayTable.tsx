@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { HolidayResponse } from '../types/holiday.types';
 
 interface HolidayTableProps {
@@ -8,6 +9,13 @@ interface HolidayTableProps {
 }
 
 function HolidayTable({ holidays, loading, onEdit, onDelete }: HolidayTableProps) {
+  const [sortOldestFirst, setSortOldestFirst] = useState(false);
+  const visibleHolidays = sortOldestFirst
+    ? holidays
+        .filter((holiday) => holiday.effective_to)
+        .sort((first, second) => first.effective_from.localeCompare(second.effective_from))
+    : holidays;
+
   if (loading) {
     return (
       <div style={styles.loadingContainer} role="status" aria-live="polite">
@@ -24,6 +32,21 @@ function HolidayTable({ holidays, loading, onEdit, onDelete }: HolidayTableProps
     );
   }
 
+  return (
+    <>
+      <button
+        type="button"
+        aria-pressed={sortOldestFirst}
+        onClick={() => setSortOldestFirst((current) => !current)}
+      >
+        Sort oldest first
+      </button>
+      <HolidayRows holidays={visibleHolidays} onEdit={onEdit} onDelete={onDelete} />
+    </>
+  );
+}
+
+function HolidayRows({ holidays, onEdit, onDelete }: Omit<HolidayTableProps, 'loading'>) {
   return (
     <div style={styles.tableContainer}>
       <table style={styles.table} role="table" aria-label="Holiday entries table">
