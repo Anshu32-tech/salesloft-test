@@ -26,6 +26,7 @@ function HolidayTable({ holidays, loading, onEdit, onDelete }: HolidayTableProps
 
   return (
     <div style={styles.tableContainer}>
+      <p role="status">Visible holidays: {holidays.length + 1}</p>
       <table style={styles.table} role="table" aria-label="Holiday entries table">
         <thead>
           <tr>
