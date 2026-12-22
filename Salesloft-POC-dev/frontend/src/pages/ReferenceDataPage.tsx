@@ -61,11 +61,19 @@ function ReferenceDataPage() {
   };
 
   const handleFilterChange = (field: keyof HolidayFilters, value: string) => {
+    setPage(0);
     setFilters((prev) => ({
       ...prev,
       [field]: value || undefined,
     }));
   };
+
+  const clearFilters = () => {
+    setPage(0);
+    setFilters({});
+  };
+
+  const hasFilters = Object.values(filters).some((value) => value !== undefined && value !== '');
 
   return (
     <div style={styles.container}>
@@ -125,6 +133,14 @@ function ReferenceDataPage() {
                 style={styles.filterInput}
                 aria-label="Filter by date to"
               />
+              <button
+                type="button"
+                onClick={clearFilters}
+                disabled={!hasFilters}
+                style={styles.clearFiltersButton}
+              >
+                Clear filters
+              </button>
             </div>
             <div style={styles.actionGroup}>
               <button onClick={handleCreate} style={styles.createButton}>
@@ -266,6 +282,15 @@ const styles = {
     borderRadius: '4px',
     fontSize: '14px',
     minWidth: '150px',
+  },
+  clearFiltersButton: {
+    padding: '8px 12px',
+    border: '1px solid #d1d5db',
+    borderRadius: '4px',
+    backgroundColor: 'white',
+    color: '#374151',
+    cursor: 'pointer',
+    fontSize: '14px',
   },
   actionGroup: {
     display: 'flex',
